@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5fc">
+  <meta name="description" content="Timed practice for two-digit multiplication and squares.">
+  <title>Times Ten</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #f6f5fc;
+      --paper: #fff;
+      --ink: #1d1938;
+      --muted: #625e76;
+      --border: #e6e2f0;
+      --violet: #5943bf;
+      --violet-dark: #423098;
+      --violet-light: #eeebfc;
+      --night: #201941;
+      --lime: #def88c;
+      --green: #266047;
+      --red: #a1354d;
+      --radius: 25px;
+      --shadow: 0 8px 26px #24194508;
+      font-family: "Avenir Next", ui-sans-serif, system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: var(--canvas);
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button, a, input { -webkit-tap-highlight-color: transparent; }
+    :focus-visible { outline: 3px solid #9163e8; outline-offset: 4px; }
+    h1, h2, p { margin: 0; }
+    h1, h2 { line-height: 1.12; letter-spacing: -.035em; }
+    h2 { font-size: 1.375rem; }
+    .wrap { width: min(1080px, calc(100% - 64px)); margin-inline: auto; }
+    .site-header { border-bottom: 1px solid var(--border); }
+    .header-content {
+      min-height: 77px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: env(safe-area-inset-top);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -.035em;
+      white-space: nowrap;
+    }
+    .brand-icon {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      background: var(--night);
+      color: var(--lime);
+      border-radius: 11px;
+      font-size: 1.68rem;
+      line-height: 1;
+    }
+    .navigation { display: flex; gap: 3px; align-items: center; }
+    .nav-button {
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: .9375rem;
+      font-weight: 650;
+      padding: 9px 15px;
+      min-height: 44px;
+    }
+    .nav-button[aria-current="page"] { background: var(--violet-light); color: var(--violet-dark); }
+    .nav-button:hover { color: var(--violet-dark); }
+    main.wrap { padding-block: 44px 20px; }
+    .dashboard { display: grid; grid-template-columns: minmax(0, 2.24fr) minmax(265px, 1fr); gap: 24px; align-items: start; }
+    .practice-column { display: grid; gap: 23px; }
+    .hero {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      min-height: 343px;
+      padding: 40px clamp(28px, 4vw, 52px);
+      border-radius: var(--radius);
+      background: radial-gradient(ellipse at 93% 53%, #382866 0, transparent 64%), var(--night);
+      color: #fff;
+    }
+    .hero-content { position: relative; z-index: 1; }
+    .hero h1 {
+      font-size: clamp(2.75rem, 5.4vw, 4.65rem);
+      line-height: .96;
+      letter-spacing: -.037em;
+      font-weight: 700;
+    }
+    .hero p { color: #d7ceef; margin-block: 19px 25px; font-weight: 500; }
+    .hero-art {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 44%;
+      opacity: .98;
+      background-image: linear-gradient(90deg, #bc9ffe20 1px, transparent 1px),
+        linear-gradient(#bc9ffe20 1px, transparent 1px);
+      background-size: 34px 34px;
+      -webkit-mask-image: radial-gradient(ellipse at 67% 51%, #000 29%, transparent 76%);
+      mask-image: radial-gradient(ellipse at 67% 51%, #000 29%, transparent 76%);
+    }
+    .tiles { position: absolute; right: 4%; top: 50%; width: 250px; height: 216px; transform: translateY(-50%); }
+    .tile {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      border-radius: 22px;
+      border: 1px solid #a48add85;
+      width: 115px;
+      height: 106px;
+      font-size: 3.2rem;
+      font-weight: 700;
+      letter-spacing: -.08em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 12px 30px #130a2a3d;
+    }
+    .tile-one { top: 18px; left: 18px; background: #4a377b; color: #e2d5ff; transform: rotate(-12deg); }
+    .tile-two { bottom: 20px; right: 13px; background: #b7a3f4; color: #251942; transform: rotate(12deg); }
+    .tile-operator {
+      z-index: 1;
+      top: 76px;
+      left: 92px;
+      width: 64px;
+      height: 64px;
+      font-size: 2.9rem;
+      letter-spacing: 0;
+      border: none;
+      border-radius: 50%;
+      background: var(--lime);
+      color: var(--night);
+      transform: rotate(-9deg);
+    }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 10px 19px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .button-lime { background: var(--lime); color: var(--night); }
+    .button-lime:hover { background: #ecffa9; }
+    .button-primary { background: var(--violet); color: #fff; }
+    .button-primary:hover { background: var(--violet-dark); }
+    .button-secondary { background: var(--paper); color: var(--ink); border-color: var(--border); }
+    .button-secondary:hover { background: var(--violet-light); border-color: #dacff8; }
+    .mode-field { margin: 0; padding: 0; border: 0; min-width: 0; }
+    .mode-field legend { margin-bottom: 12px; padding: 0; font-size: 1.125rem; font-weight: 700; }
+    .mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .mode-option { position: relative; display: block; cursor: pointer; min-width: 0; }
+    .mode-option input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+    .mode-choice {
+      display: flex;
+      align-items: center;
+      min-height: 83px;
+      gap: 12px;
+      padding: 12px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 17px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+    .mode-option:hover .mode-choice { border-color: #beafea; }
+    .mode-option input:checked + .mode-choice { border-color: var(--violet); background: #faf8ff; }
+    .mode-option input:focus-visible + .mode-choice { outline: 3px solid #9163e8; outline-offset: 3px; }
+    .mode-symbol {
+      display: grid;
+      flex: 0 0 43px;
+      height: 43px;
+      place-items: center;
+      border-radius: 11px;
+      background: var(--violet-light);
+      color: var(--violet-dark);
+      font-size: 1.6rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .mode-symbol.square { background: #e7f2ce; color: #3a5126; font-size: 1.26rem; }
+    .mode-copy { min-width: 0; font-size: .875rem; color: var(--muted); line-height: 1.4; }
+    .mode-copy strong { display: block; color: var(--ink); font-size: 1rem; letter-spacing: -.02em; }
+    .selected {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 18px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      margin-left: auto;
+      color: transparent;
+      border: 1px solid #cbc4df;
+      font-size: .71875rem;
+      line-height: 1;
+    }
+    .mode-option input:checked + .mode-choice .selected { color: #fff; background: var(--violet); border-color: var(--violet); }
+    .card { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .overview { padding: 26px; }
+    .overview .caption { margin-top: 6px; }
+    .caption { color: var(--muted); font-size: .9375rem; }
+    .overview-dl { margin: 20px 0 18px; }
+    .overview-dl div {
+      min-height: 53px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 12px;
+      padding-block: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .overview-dl dt { color: var(--muted); font-size: .901rem; font-weight: 550; }
+    .overview-dl dd {
+      margin: 0;
+      font-size: 1.1875rem;
+      font-weight: 700;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .overview .button { width: 100%; }
+    footer { padding-block: 12px max(24px, env(safe-area-inset-bottom)); color: var(--muted); font-size: .875rem; }
+    .round-shell, .result-shell { width: min(700px, 100%); margin-inline: auto; }
+    .round-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      justify-content: space-between;
+      padding: 0 3px;
+      margin-bottom: 14px;
+    }
+    .round-header h1 { font-size: clamp(1.38rem, 4vw, 1.75rem); }
+    .text-button {
+      min-height: 44px;
+      padding: 6px 8px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-size: .9375rem;
+    }
+    .text-button:hover { color: var(--ink); }
+    .round-card { padding: clamp(19px, 5vw, 36px); }
+    .round-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .question-count { font-weight: 700; }
+    .clock {
+      min-width: 91px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--violet-light);
+      text-align: center;
+      color: var(--violet-dark);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .steps { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; margin-top: 15px; }
+    .steps span { height: 6px; background: #eeebf7; border-radius: 5px; }
+    .steps .done { background: var(--violet); }
+    .steps .current { background: #b4a3ee; }
+    .equation {
+      margin-block: clamp(22px, 6vw, 47px) 25px;
+      text-align: center;
+      font-size: clamp(3.2rem, 10vw, 6rem);
+      line-height: 1;
+      font-weight: 750;
+      letter-spacing: -.055em;
+      font-variant-numeric: tabular-nums;
+    }
+    .equation sup { font-size: .53em; vertical-align: super; }
+    .answer-form { max-width: 360px; margin-inline: auto; }
+    .answer-form label { display: block; margin-bottom: 7px; color: var(--muted); font-size: .9375rem; font-weight: 650; }
+    .answer-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; }
+    .answer-row input {
+      width: 100%;
+      height: 56px;
+      padding: 9px 14px;
+      border: 1.5px solid #bcb2d6;
+      border-radius: 12px;
+      background: #fcfbff;
+      color: var(--ink);
+      font-size: 1.36rem;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+    .answer-row input[aria-invalid="true"] { border-color: var(--red); }
+    .answer-error { min-height: 21px; margin-top: 6px; color: var(--red); font-size: .875rem; }
+    .result-shell { display: grid; gap: 17px; }
+    .result-banner {
+      padding: clamp(24px, 5vw, 40px);
+      background: var(--night);
+      color: #fff;
+      border-radius: var(--radius);
+    }
+    .result-banner h1 { font-size: clamp(2.15rem, 6vw, 3.4rem); font-weight: 750; }
+    .result-banner .caption { margin-top: 6px; color: #d7ceef; }
+    .result-values, .progress-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .result-values { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 22px 0 0; }
+    .result-values div { background: #ffffff10; border: 1px solid #ffffff24; border-radius: 15px; padding: 12px 15px; }
+    .result-values dt, .progress-stats dt { font-size: .9rem; }
+    .result-values dt { color: #e3d9f6; }
+    .result-values dd, .progress-stats dd {
+      margin: 2px 0 0;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(1.6rem, 5vw, 2.2rem);
+      line-height: 1.2;
+      letter-spacing: -.04em;
+    }
+    .result-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .review { padding: 10px 23px; }
+    .review summary { cursor: pointer; padding: 10px 0; font-weight: 700; }
+    .review-list { margin: 0; padding: 0; list-style: none; }
+    .review-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 5px 12px;
+      flex-wrap: wrap;
+      padding: 8px 0;
+      border-top: 1px solid var(--border);
+    }
+    .review-answer { color: var(--red); font-size: .875rem; }
+    .review-correct { color: var(--green); }
+    .page-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 15px; margin-bottom: 22px; }
+    .page-top h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); }
+    .page-top .caption { margin-top: 7px; }
+    .filters { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--border); background: #eeebf7; border-radius: 13px; }
+    .filter {
+      min-height: 44px;
+      padding: 6px 13px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: .9375rem;
+      font-weight: 650;
+    }
+    .filter[aria-pressed="true"] { background: #fff; color: var(--violet-dark); border-color: var(--border); }
+    .progress-stats { margin: 0 0 20px; }
+    .progress-stats div { padding: 18px 20px; border-radius: 17px; }
+    .progress-stats dt { font-weight: 650; color: var(--muted); }
+    .progress-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .progress-panel { padding: 23px; min-width: 0; }
+    .progress-panel .caption { margin-top: 7px; }
+    .chart { position: relative; margin-top: 17px; padding-left: 46px; }
+    .chart-scale {
+      position: absolute;
+      inset: 0 0 21px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: .8125rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .chart-scale span { display: flex; align-items: center; height: 12px; }
+    .chart-scale span::after {
+      content: "";
+      border-top: 1px solid var(--border);
+      position: absolute;
+      left: 44px;
+      right: 0;
+    }
+    .bars { position: relative; display: flex; align-items: stretch; gap: clamp(5px, 1vw, 12px); height: 148px; }
+    .bar-item { flex: 1; min-width: 0; max-width: 48px; display: grid; grid-template-rows: 1fr 22px; align-items: end; justify-items: center; gap: 5px; }
+    .bar { width: 100%; min-height: 3px; border-radius: 5px 5px 0 0; background: #c9bcf4; }
+    .bar-item:last-child .bar { background: var(--violet); }
+    .bar-number { color: var(--muted); font-size: .875rem; }
+    .empty-note { margin-top: 14px; padding: 13px; background: var(--canvas); border-radius: 12px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; margin-top: 11px; font-variant-numeric: tabular-nums; }
+    th, td { text-align: right; padding: 9px 0 9px 9px; white-space: nowrap; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: .875rem; font-weight: 650; }
+    td { font-size: .9375rem; }
+    th:first-child, td:first-child { text-align: left; padding-left: 0; white-space: normal; }
+    tr:last-child td { border-bottom: 0; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+    @media (max-width: 930px) {
+      .tiles { right: 2%; transform: translateY(-50%) scale(.83); transform-origin: right center; }
+      .dashboard { grid-template-columns: minmax(0, 1.9fr) minmax(225px, 1fr); gap: 17px; }
+      .overview { padding: 21px; }
+    }
+    @media (max-width: 740px) {
+      .wrap { width: calc(100% - 36px); }
+      .header-content { min-height: 65px; }
+      main.wrap { padding-top: 22px; }
+      .dashboard, .progress-layout { grid-template-columns: minmax(0, 1fr); }
+      .hero { min-height: 280px; }
+      .hero h1 { font-size: clamp(2.65rem, 8.5vw, 4rem); }
+      .overview-dl { margin: 15px 0 12px; }
+    }
+    @media (max-width: 460px) {
+      .wrap { width: calc(100% - 28px); }
+      .hero { min-height: 251px; padding: 24px; }
+      .hero h1 { font-size: clamp(2.38rem, 8.4vw, 3rem); }
+      .hero p { font-size: .9375rem; margin-block: 15px 18px; }
+      .tiles { right: 0; top: 34%; transform: translateY(-50%) scale(.53); }
+      .hero-art { width: 53%; }
+      .mode-grid { gap: 8px; }
+      .mode-choice { gap: 7px; padding: 8px; }
+      .mode-copy strong { font-size: .9rem; }
+      .mode-symbol { flex-basis: 30px; height: 33px; border-radius: 8px; font-size: 1.27rem; }
+      .mode-symbol.square { font-size: 1rem; }
+      .selected { flex-basis: 14px; width: 14px; height: 14px; font-size: .625rem; }
+      .progress-stats { gap: 6px; }
+      .progress-stats div { padding: 11px 8px; }
+      .progress-stats dd { font-size: 1.28rem; }
+      .progress-stats dt { font-size: .875rem; line-height: 1.2; min-height: 2.4em; }
+      .progress-panel { padding: 17px; }
+      .bar-item:not(:first-child):not(:nth-child(5)):not(:last-child) .bar-number { visibility: hidden; }
+    }
+    @media (max-width: 365px) {
+      .tiles { opacity: .7; transform: translateY(-50%) scale(.41); }
+      .mode-choice { gap: 5px; padding-inline: 6px; }
+      .mode-symbol { flex-basis: 24px; height: 27px; }
+      .mode-copy strong { font-size: .8125rem; letter-spacing: -.04em; }
+      .nav-button { padding-inline: 9px; }
+    }
+    @media (max-height: 530px) and (max-width: 740px) {
+      .equation { margin-block: 17px; }
+      .round-header { margin-bottom: 7px; }
+      main.wrap { padding-top: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-content">
+      <div class="brand"><span class="brand-icon" aria-hidden="true">×</span>Times Ten</div>
+      <nav class="navigation" aria-label="Main navigation">
+        <button type="button" class="nav-button" id="nav-practice" aria-current="page">Practice</button>
+        <button type="button" class="nav-button" id="nav-progress">Progress</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="home" class="dashboard" aria-labelledby="home-title">
+      <div class="practice-column">
+        <div class="hero">
+          <div class="hero-art" aria-hidden="true"></div>
+          <div class="tiles" aria-hidden="true">
+            <span class="tile tile-one">24</span>
+            <span class="tile tile-operator" id="tile-operator">×</span>
+            <span class="tile tile-two" id="tile-two">67</span>
+          </div>
+          <div class="hero-content">
+            <h1 id="home-title" tabindex="-1">Two-digit<br>practice</h1>
+            <p id="hero-description">10 questions · 2 digits × 2 digits</p>
+            <button type="button" class="button button-lime" id="start">Start timed round</button>
+          </div>
+        </div>
+
+        <fieldset class="mode-field">
+          <legend>Choose a mode</legend>
+          <div class="mode-grid">
+            <label class="mode-option">
+              <input type="radio" name="mode" value="multiply" checked>
+              <span class="mode-choice">
+                <span class="mode-symbol" aria-hidden="true">×</span>
+                <span class="mode-copy"><strong>Multiplication</strong><span aria-hidden="true">24 × 67</span></span>
+                <span class="selected" aria-hidden="true">✓</span>
+              </span>
+            </label>
+            <label class="mode-option">
+              <input type="radio" name="mode" value="square">
+              <span class="mode-choice">
+                <span class="mode-symbol square" aria-hidden="true">x²</span>
+                <span class="mode-copy"><strong>Squares</strong><span aria-hidden="true">24²</span></span>
+                <span class="selected" aria-hidden="true">✓</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+      </div>
+
+      <aside class="card overview" aria-labelledby="overview-title">
+        <h2 id="overview-title">Your progress</h2>
+        <p class="caption" id="overview-mode">Multiplication</p>
+        <dl class="overview-dl">
+          <div><dt>Rounds finished</dt><dd id="home-rounds">0</dd></div>
+          <div><dt>Average accuracy</dt><dd id="home-accuracy">—</dd></div>
+          <div><dt>Fastest 10/10</dt><dd id="home-best">—</dd></div>
+        </dl>
+        <button type="button" class="button button-secondary" id="home-progress">View progress</button>
+      </aside>
+    </section>
+
+    <section id="round" class="round-shell" aria-labelledby="round-mode" hidden>
+      <div class="round-header">
+        <h1 id="round-mode">Multiplication</h1>
+        <button type="button" class="text-button" id="end-round">End round</button>
+      </div>
+      <div class="card round-card">
+        <div class="round-status">
+          <p class="question-count" id="question-count" aria-live="polite"></p>
+          <div class="clock" role="timer" aria-label="Elapsed time" id="clock">0:00.0</div>
+        </div>
+        <div class="steps" id="steps" aria-hidden="true"></div>
+        <div class="equation" id="equation" aria-hidden="true"></div>
+        <form class="answer-form" id="answer-form" novalidate>
+          <label for="answer">Your answer <span class="sr-only" id="equation-label"></span></label>
+          <div class="answer-row">
+            <input id="answer" type="text" inputmode="numeric" enterkeyhint="go" autocomplete="off" spellcheck="false" aria-describedby="answer-error">
+            <button type="submit" class="button button-primary" id="submit-answer">Next</button>
+          </div>
+          <p class="answer-error" id="answer-error" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <section id="result" class="result-shell" aria-labelledby="result-title" hidden>
+      <div class="result-banner">
+        <h1 id="result-title" tabindex="-1">Round complete</h1>
+        <p class="caption" id="result-mode"></p>
+        <dl class="result-values">
+          <div><dt>Correct answers</dt><dd id="result-score"></dd></div>
+          <div><dt>Time</dt><dd id="result-time"></dd></div>
+        </dl>
+      </div>
+      <div class="result-actions">
+        <button type="button" class="button button-primary" id="again">Play again</button>
+        <button type="button" class="button button-secondary" id="result-progress">View progress</button>
+      </div>
+      <details class="card review" id="review">
+        <summary>Review answers</summary>
+        <ol class="review-list" id="review-list"></ol>
+      </details>
+    </section>
+
+    <section id="progress" aria-labelledby="progress-title" hidden>
+      <div class="page-top">
+        <div>
+          <h1 id="progress-title" tabindex="-1">Your progress</h1>
+          <p class="caption">Track your time and accuracy by mode.</p>
+        </div>
+        <div class="filters" role="group" aria-label="Progress mode">
+          <button type="button" class="filter" data-filter="multiply" aria-pressed="true">Multiplication</button>
+          <button type="button" class="filter" data-filter="square" aria-pressed="false">Squares</button>
+        </div>
+      </div>
+      <dl class="progress-stats">
+        <div class="card"><dt>Rounds finished</dt><dd id="progress-rounds">0</dd></div>
+        <div class="card"><dt>Average accuracy</dt><dd id="progress-accuracy">—</dd></div>
+        <div class="card"><dt>Fastest 10/10</dt><dd id="progress-best">—</dd></div>
+      </dl>
+      <div class="progress-layout">
+        <section class="card progress-panel" aria-labelledby="chart-title">
+          <h2 id="chart-title">Round times</h2>
+          <p class="caption" id="chart-caption">Last 10 rounds in this mode</p>
+          <p class="empty-note" id="chart-empty">Finish a round to see your time here.</p>
+          <div class="chart" id="chart" hidden>
+            <div class="chart-scale" aria-hidden="true">
+              <span id="chart-max"></span>
+              <span id="chart-mid"></span>
+              <span>0:00</span>
+            </div>
+            <div class="bars" id="bars"></div>
+          </div>
+        </section>
+        <section class="card progress-panel" aria-labelledby="history-title">
+          <h2 id="history-title">Round history</h2>
+          <p class="empty-note" id="history-empty">No rounds in this mode yet.</p>
+          <table id="history" hidden>
+            <caption class="sr-only">Round history, newest first</caption>
+            <thead><tr><th scope="col">Finished</th><th scope="col">Score</th><th scope="col">Time</th></tr></thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p id="storage-note" role="status">Progress is saved in this browser.</p>
+  </footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const length = 10;
+      const modes = {
+        multiply: { title: "Multiplication", description: "10 questions · 2 digits × 2 digits" },
+        square: { title: "Squares", description: "10 questions · Two-digit squares" }
+      };
+      const recordPrefix = "times-ten.round.v1.";
+      const modeKey = "times-ten.mode.v1";
+      const $ = (id) => document.getElementById(id);
+      const pages = ["home", "round", "result", "progress"];
+      const modeInputs = [...document.querySelectorAll('input[name="mode"]')];
+      const filters = [...document.querySelectorAll("[data-filter]")];
+      const records = new Map();
+      const elapsedClock = $("clock");
+      const answer = $("answer");
+      const steps = Array.from({ length }, () => document.createElement("span"));
+      $("steps").append(...steps);
+
+      let storageAvailable = true;
+      let practiceMode = "multiply";
+      let progressMode = "multiply";
+      let page = "home";
+      let round = null;
+      let timer = null;
+
+      function storageFailure() {
+        storageAvailable = false;
+        $("storage-note").textContent = "This browser can’t save new progress. It may be lost when you reload or close this page.";
+      }
+
+      function isMode(value) {
+        return value === "multiply" || value === "square";
+      }
+
+      function loadRecords() {
+        try {
+          for (let index = 0; index < localStorage.length; index += 1) {
+            const key = localStorage.key(index);
+            if (!key?.startsWith(recordPrefix) || records.has(key)) continue;
+            try {
+              const item = JSON.parse(localStorage.getItem(key));
+              if (item && isMode(item.mode) && Number.isInteger(item.score) &&
+                  item.score >= 0 && item.score <= length &&
+                  Number.isFinite(item.ms) && item.ms >= 0 &&
+                  Number.isFinite(item.finished) && Math.abs(item.finished) <= 8.64e15) {
+                records.set(key, item);
+              }
+            } catch {
+              // An unreadable record should not hide the rest of the history.
+            }
+          }
+        } catch {
+          storageFailure();
+        }
+      }
+
+      function storeRecord(record) {
+        // One key per round lets two browser tabs finish without overwriting each other.
+        const id = globalThis.crypto?.randomUUID?.() ??
+          `${record.finished}-${Math.random().toString(36).slice(2)}`;
+        const key = recordPrefix + id;
+        records.set(key, record);
+        try {
+          localStorage.setItem(key, JSON.stringify(record));
+        } catch {
+          storageFailure();
+        }
+      }
+
+      function formatTime(ms, decimals = 2) {
+        const minutes = Math.floor(ms / 60000);
+        const seconds = String(Math.floor(ms / 1000) % 60).padStart(2, "0");
+        if (decimals === 0) return `${minutes}:${seconds}`;
+        const fraction = Math.floor((ms % 1000) / 10 ** (3 - decimals));
+        return `${minutes}:${seconds}.${String(fraction).padStart(decimals, "0")}`;
+      }
+
+      function historyFor(mode) {
+        return [...records.values()].filter((item) => item.mode === mode)
+          .sort((a, b) => b.finished - a.finished);
+      }
+
+      function fillStats(prefix, history) {
+        let totalScore = 0;
+        let best = Infinity;
+        for (const item of history) {
+          totalScore += item.score;
+          if (item.score === length) best = Math.min(best, item.ms);
+        }
+        $(prefix + "-rounds").textContent = history.length;
+        $(prefix + "-accuracy").textContent = history.length
+          ? `${Math.round(totalScore * 100 / (history.length * length))}%`
+          : "—";
+        $(prefix + "-best").textContent = Number.isFinite(best) ? formatTime(best) : "—";
+      }
+
+      function renderHome() {
+        $("hero-description").textContent = modes[practiceMode].description;
+        $("overview-mode").textContent = modes[practiceMode].title;
+        $("tile-operator").textContent = practiceMode === "square" ? "²" : "×";
+        $("tile-two").textContent = practiceMode === "square" ? "24" : "67";
+        fillStats("home", historyFor(practiceMode));
+      }
+
+      const dateFormat = new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium", timeStyle: "short"
+      });
+
+      function renderProgress() {
+        const history = historyFor(progressMode);
+        for (const filter of filters) {
+          filter.setAttribute("aria-pressed", String(filter.dataset.filter === progressMode));
+        }
+        fillStats("progress", history);
+        const rows = history.map((item) => {
+          const tr = document.createElement("tr");
+          for (const value of [dateFormat.format(item.finished), `${item.score}/${length}`, formatTime(item.ms)]) {
+            const td = document.createElement("td");
+            td.textContent = value;
+            tr.append(td);
+          }
+          return tr;
+        });
+        $("history-body").replaceChildren(...rows);
+        $("history").hidden = !history.length;
+        $("history-empty").hidden = Boolean(history.length);
+
+        const recent = history.slice(0, 10).reverse();
+        const largest = Math.max(0, ...recent.map((item) => item.ms));
+        const tickIntervals = [2000, 10000, 20000, 120000];
+        const interval = tickIntervals.find((size) => largest <= size * 2) ?? tickIntervals.at(-1);
+        const scale = Math.max(interval, Math.ceil(largest / interval) * interval);
+        const firstNumber = history.length - recent.length + 1;
+        $("chart-max").textContent = formatTime(scale, 0);
+        $("chart-mid").textContent = formatTime(scale / 2, 0);
+        const bars = recent.map((item, index) => {
+          const number = firstNumber + index;
+          const wrapper = document.createElement("div");
+          const bar = document.createElement("div");
+          const label = document.createElement("span");
+          wrapper.className = "bar-item";
+          wrapper.title = `Round ${number}: ${formatTime(item.ms)}, ${item.score}/${length} correct`;
+          bar.className = "bar";
+          bar.style.height = `${Math.round(item.ms * 115 / scale)}px`;
+          bar.setAttribute("role", "img");
+          bar.setAttribute("aria-label", wrapper.title);
+          label.className = "bar-number";
+          label.setAttribute("aria-hidden", "true");
+          label.textContent = number;
+          wrapper.append(bar, label);
+          return wrapper;
+        });
+        $("bars").replaceChildren(...bars);
+        $("chart").hidden = !recent.length;
+        $("chart-empty").hidden = Boolean(recent.length);
+        $("chart-caption").hidden = !recent.length;
+      }
+
+      function showPage(next, focusId) {
+        page = next;
+        for (const name of pages) $(name).hidden = next !== name;
+        $("nav-practice").removeAttribute("aria-current");
+        $("nav-progress").removeAttribute("aria-current");
+        $(next === "progress" ? "nav-progress" : "nav-practice").setAttribute("aria-current", "page");
+        window.scrollTo(0, 0);
+        if (focusId) $(focusId).focus({ preventScroll: true });
+      }
+
+      function randomTwoDigit() {
+        return 10 + Math.floor(Math.random() * 90);
+      }
+
+      function makeQuestions(mode) {
+        const questions = [];
+        const seen = new Set();
+        while (questions.length < length) {
+          const a = randomTwoDigit();
+          const b = mode === "square" ? a : randomTwoDigit();
+          if (mode === "multiply" && a === b) continue;
+          const key = `${Math.min(a, b)}-${Math.max(a, b)}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          questions.push({ a, b });
+        }
+        return questions;
+      }
+
+      function elapsed() {
+        return Math.max(0, performance.now() - round.started);
+      }
+
+      function updateTimer() {
+        const display = formatTime(elapsed(), 1);
+        if (elapsedClock.textContent !== display) elapsedClock.textContent = display;
+      }
+
+      function renderQuestion() {
+        const index = round.answers.length;
+        const { a, b } = round.questions[index];
+        const square = round.mode === "square";
+        $("question-count").textContent = `Question ${index + 1} of ${length}`;
+        $("equation-label").textContent = square ? `for ${a} squared` : `for ${a} times ${b}`;
+        if (square) {
+          const exponent = document.createElement("sup");
+          exponent.textContent = "2";
+          $("equation").replaceChildren(String(a), exponent);
+        } else {
+          $("equation").textContent = `${a} × ${b}`;
+        }
+        for (let position = 0; position < length; position += 1) {
+          steps[position].className = position < index ? "done" : position === index ? "current" : "";
+        }
+        $("submit-answer").textContent = index === length - 1 ? "Finish" : "Next";
+        answer.value = "";
+        answer.removeAttribute("aria-invalid");
+        $("answer-error").textContent = "";
+        answer.focus();
+      }
+
+      function startRound() {
+        round = { mode: practiceMode, questions: makeQuestions(practiceMode), answers: [], started: performance.now() };
+        $("round-mode").textContent = modes[round.mode].title;
+        showPage("round");
+        updateTimer();
+        renderQuestion();
+        timer = setInterval(updateTimer, 52);
+      }
+
+      function stopRound() {
+        clearInterval(timer);
+        timer = null;
+        round = null;
+      }
+
+      function confirmLeaveRound() {
+        if (page !== "round") return true;
+        if (!window.confirm("End this round? Progress is saved after all 10 answers.")) return false;
+        stopRound();
+        return true;
+      }
+
+      function completeRound(ms) {
+        const score = round.questions.reduce(
+          (sum, question, index) => sum + Number(question.a * question.b === round.answers[index]),
+          0
+        );
+        storeRecord({ mode: round.mode, ms, score, finished: Date.now() });
+        $("result-mode").textContent = modes[round.mode].title;
+        $("result-score").textContent = `${score}/${length}`;
+        $("result-time").textContent = formatTime(ms);
+        $("review").open = false;
+        const items = round.questions.map(({ a, b }, index) => {
+          const li = document.createElement("li");
+          const equation = document.createElement("span");
+          const feedback = document.createElement("span");
+          const product = a * b;
+          const correct = round.answers[index] === product;
+          equation.textContent = round.mode === "square" ? `${a}² = ${product}` : `${a} × ${b} = ${product}`;
+          feedback.className = correct ? "review-answer review-correct" : "review-answer";
+          feedback.textContent = correct ? "Correct" : `You answered ${round.answers[index]}`;
+          li.append(equation, feedback);
+          return li;
+        });
+        $("review-list").replaceChildren(...items);
+        stopRound();
+        showPage("result", "result-title");
+      }
+
+      function goHome() {
+        if (!confirmLeaveRound()) return;
+        renderHome();
+        showPage("home", "home-title");
+      }
+
+      function goProgress() {
+        if (page === "progress" || !confirmLeaveRound()) return;
+        progressMode = practiceMode;
+        renderProgress();
+        showPage("progress", "progress-title");
+      }
+
+      for (const input of modeInputs) {
+        input.addEventListener("change", () => {
+          if (!input.checked) return;
+          practiceMode = input.value;
+          try {
+            localStorage.setItem(modeKey, practiceMode);
+          } catch {
+            storageFailure();
+          }
+          renderHome();
+        });
+      }
+      for (const filter of filters) {
+        filter.addEventListener("click", () => {
+          progressMode = filter.dataset.filter;
+          renderProgress();
+        });
+      }
+
+      $("nav-practice").addEventListener("click", () => {
+        if (page === "progress" || page === "result") goHome();
+      });
+      $("nav-progress").addEventListener("click", goProgress);
+      $("home-progress").addEventListener("click", goProgress);
+      $("result-progress").addEventListener("click", goProgress);
+      $("end-round").addEventListener("click", goHome);
+      $("start").addEventListener("click", startRound);
+      $("again").addEventListener("click", startRound);
+      answer.addEventListener("input", () => {
+        answer.removeAttribute("aria-invalid");
+        $("answer-error").textContent = "";
+      });
+      $("answer-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!round) return;
+        const value = answer.value.trim();
+        if (!/^\d{1,4}$/.test(value)) {
+          answer.setAttribute("aria-invalid", "true");
+          $("answer-error").textContent = "Enter a whole number using 1 to 4 digits.";
+          answer.focus();
+          return;
+        }
+        round.answers.push(Number(value));
+        if (round.answers.length === length) {
+          completeRound(Math.round(elapsed()));
+        } else {
+          renderQuestion();
+        }
+      });
+
+      window.addEventListener("storage", (event) => {
+        if (event.key !== null && !event.key.startsWith(recordPrefix)) return;
+        if (!event.key && storageAvailable) records.clear();
+        if (event.key && event.newValue === null) records.delete(event.key);
+        loadRecords();
+        if (page === "home") renderHome();
+        if (page === "progress") renderProgress();
+      });
+
+      try {
+        const savedMode = localStorage.getItem(modeKey);
+        if (isMode(savedMode)) practiceMode = savedMode;
+        const probe = "times-ten.storage-check";
+        localStorage.setItem(probe, "1");
+        localStorage.removeItem(probe);
+      } catch {
+        storageFailure();
+      }
+      for (const input of modeInputs) input.checked = input.value === practiceMode;
+      loadRecords();
+
+      renderHome();
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {
+            // Practice still works when the browser cannot cache the app.
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
